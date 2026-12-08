@@ -47,7 +47,9 @@ function supabaseBackend() {
         for (const [k, v] of Object.entries(o.gte || {})) q = q.gte(k, v);
         for (const [k, v] of Object.entries(o.lte || {})) q = q.lte(k, v);
         q = q.order(o.order || 'id', { ascending: o.ascending !== false });
-        if (o.order && o.order !== 'id') q = q.order('id', { ascending: true });
+        // stable paging: tie-break on the primary key (system_settings has "key", not "id")
+        const pk = o.pk || 'id';
+        if (o.order && o.order !== pk) q = q.order(pk, { ascending: true });
         q = q.range(from, Math.min(from + PAGE, limit) - 1);
         const rows = unwrap(await q);
         out.push(...rows);
