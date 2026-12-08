@@ -38,7 +38,7 @@ export async function loadAll() {
     a.select('employees', { order: 'name' }),
     a.select('factories', { order: 'name' }),
     a.select('profiles', { order: 'created_at' }),
-    a.select('system_settings', { order: 'key' }),
+    a.select('system_settings', { order: 'key', pk: 'key' }),
   ]);
   Object.assign(store, { overview, receiving, wms, discrepancies, reschedules, notifications, employees, factories, profiles });
   store.settings = Object.fromEntries(settings.map((s) => [s.key, s.value]));
