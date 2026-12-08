@@ -1,5 +1,6 @@
 // INCOMING DELIVERIES CONTROL SYSTEM - Copyright (c) 2026 Sayed Abdelghany. All Rights Reserved.
 import { store, empName } from '../store.js';
+import { importButton } from '../importer.js';
 import { LABELS, label, num, sum, inRange, fmtDate, tsDateISO } from '../util.js';
 import { $, $$, field, select, input, pageHeader, dataTable, kpiCard } from '../ui.js';
 import { discrepancyColumns } from '../columns.js';
@@ -15,7 +16,7 @@ export async function render(host) {
   const open = all.filter((x) => ['open', 'under_review'].includes(x.resolution_status));
   const byT = (t) => sum(open.filter((x) => x.disc_type === t), 'quantity');
   host.innerHTML = `${pageHeader('Discrepancies & Quality Control', 'Missing, extra, damaged and over-received cartons. Flagged automatically from receiving transactions or recorded manually. Every discrepancy is linked to its delivery.',
-    '<button class="btn btn-primary" id="add">＋ Record discrepancy</button>')}
+    importButton('discrepancies') + ' <button class="btn btn-primary" id="add">＋ Record discrepancy</button>')}
     <div class="kpis">
       ${kpiCard('Unresolved discrepancies', num(open.length), { tone: 'bad' })}
       ${kpiCard('Missing cartons (open)', num(byT('missing')), { tone: 'warn' })}

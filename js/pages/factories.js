@@ -1,5 +1,6 @@
 // INCOMING DELIVERIES CONTROL SYSTEM - Copyright (c) 2026 Sayed Abdelghany. All Rights Reserved.
 import { store } from '../store.js';
+import { importButton } from '../importer.js';
 import { LABELS, label, esc, num, pct, sum, todayISO, fmtDate } from '../util.js';
 import { $, $$, field, select, pageHeader, dataTable, kpiCard } from '../ui.js';
 import { deliveryColumns, deliveryRowClass } from '../columns.js';
@@ -14,7 +15,7 @@ export async function render(host, { name, params }) {
   for (const d of store.overview) if (!d.is_cancelled) counts.set(d.factory_id, (counts.get(d.factory_id) || 0) + 1);
   const rows = store.factories.filter((f) => (F.active === '' || String(f.is_active) === F.active) && (!F.type || f.default_delivery_type === F.type))
     .map((f) => ({ ...f, deliveries: counts.get(f.id) || 0 }));
-  host.innerHTML = `${pageHeader('Factories & Branches', 'Factories, suppliers and branches that send deliveries to the warehouse.', '<button class="btn btn-primary" id="add">＋ Add factory / branch</button>')}
+  host.innerHTML = `${pageHeader('Factories & Branches', 'Factories, suppliers and branches that send deliveries to the warehouse.', importButton('factories') + ' <button class="btn btn-primary" id="add">＋ Add factory / branch</button>')}
     <div class="panel no-print"><div class="filters">
       ${field('active', 'Status', select('active', [['true', 'Active'], ['false', 'Inactive']], F.active, '', 'All'))}
       ${field('type', 'Default delivery type', select('type', Object.entries(LABELS.delivery_type), F.type, '', 'All'))}

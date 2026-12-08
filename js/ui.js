@@ -1,6 +1,7 @@
 // INCOMING DELIVERIES CONTROL SYSTEM - Copyright (c) 2026 Sayed Abdelghany. All Rights Reserved.
 // UI building blocks: toasts, modals, forms, sortable/searchable tables with export toolbar.
 import { esc, fmtDate, fmtTime, fmtDateTime, num, pct, debounce } from './util.js';
+import { translateReport } from './i18n.js';
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -239,7 +240,7 @@ export function bindExport(root, buildReport) {
       const old = b.textContent; b.disabled = true; b.textContent = '…';
       try {
         const ex = await import('./export.js');
-        const report = await buildReport(kind);
+        const report = translateReport(await buildReport(kind));
         if (kind === 'pdf') await ex.exportPDF(report);
         else if (kind === 'xlsx') await ex.exportExcel(report);
         else if (kind === 'csv') ex.exportCSV(report);

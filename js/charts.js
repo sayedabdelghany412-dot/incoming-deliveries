@@ -1,5 +1,6 @@
 // INCOMING DELIVERIES CONTROL SYSTEM - Copyright (c) 2026 Sayed Abdelghany. All Rights Reserved.
 // Chart helpers (Chart.js). Validated categorical order (fixed, never cycled) + reserved status colours.
+import { t, isAr } from './i18n.js';
 export const SERIES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'];
 export const STATUS = { good: '#0aac23', warning: '#fbb315', serious: '#f18a59', critical: '#dc3c3d', neutral: '#94a3b8' };
 const INK = '#191919', INK2 = '#666666', GRID = '#eef0f3';
@@ -29,6 +30,10 @@ const whiteBg = { id: 'whiteBg', beforeDraw: (c) => { const x = c.ctx; x.save();
 
 function make(canvas, cfg) {
   if (!window.Chart || !canvas) return null;
+  if (isAr) { // chart text is drawn on the canvas, so translate the labels here
+    cfg.data.labels = (cfg.data.labels || []).map((l) => (Array.isArray(l) ? l.map(t) : t(l)));
+    cfg.data.datasets.forEach((d) => { if (d.label) d.label = t(d.label); });
+  }
   cfg.plugins = [...(cfg.plugins || []), whiteBg];
   const ch = new window.Chart(canvas, cfg);
   live.add(ch);
@@ -43,7 +48,7 @@ const wrap = (s, n = 18) => {
   return lines.length > 1 ? lines : s;
 };
 export function barChart(canvas, labels, datasets, { stacked = false, horizontal = false } = {}) {
-  if (horizontal) labels = labels.map((l) => wrap(l));
+  if (horizontal) labels = labels.map((l) => wrap(isAr ? t(l) : l)); // translate before wrapping into lines
   return make(canvas, {
     type: 'bar',
     data: { labels, datasets: datasets.map((d, i) => ({

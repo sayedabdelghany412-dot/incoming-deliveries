@@ -5,6 +5,12 @@ import { getApi } from './api.js';
 import { store, loadAll, loadProfile, startLiveUpdates, stopLiveUpdates, computeAlerts } from './store.js';
 import { APP, esc, label, fmtDateTime } from './util.js';
 import { $, $$, h, toast, modal, loading, field } from './ui.js';
+import { startDomTranslation, isAr, setLang } from './i18n.js';
+
+startDomTranslation();
+// language switch (English / العربية) - shown on the login screen and in the top bar
+const langBtn = (cls = 'btn btn-sm') => `<button type="button" class="${cls} lang-btn no-i18n" data-lang="${isAr ? 'en' : 'ar'}" title="${isAr ? 'English' : 'العربية'}">${isAr ? 'English' : 'العربية'}</button>`;
+document.addEventListener('click', (e) => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang); });
 
 const CFG = window.APP_CONFIG || {};
 const ALL = 'all', ADMIN = 'admin';
@@ -121,6 +127,7 @@ function renderLogin(mode = 'signin') {
       <div class="owner-line">Developed &amp; Owned By: <b>${esc(APP.owner)}</b><br>${esc(APP.copyright)}<br>Version ${esc(APP.version)}</div>
     </section>
     <section class="login-form"><form class="login-card" novalidate>
+      <div style="display:flex;justify-content:flex-end;margin-bottom:8px">${langBtn()}</div>
       <h2>${mode === 'signup' ? 'Request an account' : mode === 'reset' ? 'Reset password' : 'Sign in'}</h2>
       <div class="form-slot"></div>
       ${mode === 'signup' ? field('name', 'Full name', '<input name="name" autocomplete="name" required>', { req: true }) : ''}
@@ -202,7 +209,8 @@ function renderShell() {
         <span class="spacer"></span>
         <a class="icon-btn bell" href="#/alerts" title="Notification Center" aria-label="Notification Center">🔔<span class="count" id="bell-count" hidden></span></a>
         <button class="icon-btn" id="refresh-btn" title="Reload data from the database" aria-label="Reload">⟳</button>
-        <div class="user-chip">${esc(p.full_name || p.email)}<small>${esc(label('role', p.role))}</small></div>
+        ${langBtn()}
+        <div class="user-chip"><span dir="auto">${esc(p.full_name || p.email)}</span><small>${esc(label('role', p.role))}</small></div>
         <button class="btn btn-sm" id="logout-btn">Sign out</button>
       </header>
       <main class="content" id="page"></main>

@@ -1,6 +1,7 @@
 // INCOMING DELIVERIES CONTROL SYSTEM - Copyright (c) 2026 Sayed Abdelghany. All Rights Reserved.
 // WMS / ERP Registration - only physically received cartons can be registered; never automatic.
 import { store, empName } from '../store.js';
+import { importButton } from '../importer.js';
 import { label, badge, esc, num, todayISO, addDays, inRange, fmtDate, sum } from '../util.js';
 import { $, $$, field, input, select, pageHeader, dataTable, kpiCard } from '../ui.js';
 import { wmsColumns } from '../columns.js';
@@ -15,7 +16,7 @@ export async function render(host) {
   const tx = store.wms.filter((x) => inRange(x.registration_date, F.from, F.to) && (!F.emp || x.registered_by === F.emp));
   const valid = tx.filter((x) => !x.is_voided);
   host.innerHTML = `${pageHeader('WMS Registration', 'Register physically received cartons in the company WMS / ERP. Registered cartons can never exceed physically received cartons.',
-    '<button class="btn btn-primary" id="wms-new">⌨ Record WMS registration</button>')}
+    importButton('wms') + ' <button class="btn btn-primary" id="wms-new">⌨ Record WMS registration</button>')}
     <div class="kpis">
       ${kpiCard('Deliveries with pending WMS', num(pending.length), { tone: 'warn' })}
       ${kpiCard('Pending WMS cartons', num(sum(pending, 'pending_wms_cartons')), { tone: 'warn' })}

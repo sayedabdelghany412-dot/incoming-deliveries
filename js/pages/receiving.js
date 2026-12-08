@@ -1,6 +1,7 @@
 // INCOMING DELIVERIES CONTROL SYSTEM - Copyright (c) 2026 Sayed Abdelghany. All Rights Reserved.
 // Physical Receiving - separate from WMS registration.
 import { store, empName } from '../store.js';
+import { importButton } from '../importer.js';
 import { label, badge, esc, num, todayISO, addDays, inRange, fmtDate, sum, pct } from '../util.js';
 import { $, $$, field, input, select, pageHeader, dataTable, kpiCard } from '../ui.js';
 import { receivingColumns } from '../columns.js';
@@ -16,7 +17,7 @@ export async function render(host) {
   const tx = store.receiving.filter((x) => inRange(x.arrival_date, F.from, F.to) && (!F.emp || x.received_by === F.emp));
   const valid = tx.filter((x) => !x.is_voided);
   host.innerHTML = `${pageHeader('Physical Receiving', 'Record cartons physically received at the dock. Partial receiving is supported — each transaction is kept separately. This does NOT register anything in WMS.',
-    '<button class="btn btn-primary" id="rcv-new">⇩ Record receiving</button>')}
+    importButton('receiving') + ' <button class="btn btn-primary" id="rcv-new">⇩ Record receiving</button>')}
     <div class="kpis">
       ${kpiCard('Awaiting receiving', num(open.length), { tone: 'info' })}
       ${kpiCard('Arrived – not started', num(open.filter((d) => d.physical_status === 'arrived_not_started').length), { tone: 'warn' })}
@@ -35,8 +36,8 @@ export async function render(host) {
     { key: 'delivery_no', label: 'Delivery ID', render: (r) => `<a href="#/delivery/${r.id}"><b>${esc(r.delivery_no)}</b></a>` },
     { key: 'factory_name', label: 'Factory / Branch' },
     { key: 'delivery_type', label: 'Type', value: (r) => label('delivery_type', r.delivery_type), hideSm: true },
-    { key: 'current_expected_date', label: 'Expected', type: 'date' },
-    { key: 'expected_cartons', label: 'Expected', type: 'num', total: true },
+    { key: 'current_expected_date', label: 'Expected date', type: 'date' },
+    { key: 'expected_cartons', label: 'Expected cartons', type: 'num', total: true },
     { key: 'received_cartons', label: 'Received', type: 'num', total: true },
     { key: 'remaining_cartons', label: 'Remaining', type: 'num', total: true },
     { key: 'receiving_pct', label: '%', type: 'pct' },

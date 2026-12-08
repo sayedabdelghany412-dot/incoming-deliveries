@@ -1,5 +1,6 @@
 // INCOMING DELIVERIES CONTROL SYSTEM - Copyright (c) 2026 Sayed Abdelghany. All Rights Reserved.
 import { store, facName, empName } from '../store.js';
+import { importButton } from '../importer.js';
 import { LABELS, label, todayISO, inRange, fmtDate, sum, num } from '../util.js';
 import { $, $$, field, select, input, pageHeader, dataTable } from '../ui.js';
 import { deliveryColumns, deliveryRowClass } from '../columns.js';
@@ -45,7 +46,7 @@ export async function render(host, { params, refresh }) {
   const rows = applyFilters(store.overview, F);
   const opt = (g) => Object.entries(LABELS[g]);
   host.innerHTML = `${pageHeader('All Deliveries', 'Search, filter and open any delivery. Exports contain exactly the rows shown by the current filters.',
-    store.isAdmin ? '<a class="btn btn-primary" href="#/new">＋ Add New Delivery</a>' : '')}
+    store.isAdmin ? importButton('deliveries') + ' <a class="btn btn-primary" href="#/new">＋ Add New Delivery</a>' : '')}
     <div class="panel no-print"><div class="filters">
       ${field('preset', 'Quick filter', select('preset', [['today', 'Expected today'], ['overdue', 'Overdue']], F.preset, '', 'None'))}
       ${field('from', 'Current expected from', input('from', F.from, 'type="date"'))}

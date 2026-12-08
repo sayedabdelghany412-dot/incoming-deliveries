@@ -1,5 +1,6 @@
 // INCOMING DELIVERIES CONTROL SYSTEM - Copyright (c) 2026 Sayed Abdelghany. All Rights Reserved.
 import { store } from '../store.js';
+import { importButton } from '../importer.js';
 import { esc, num, sum } from '../util.js';
 import { $, $$, field, select, pageHeader, dataTable, kpiCard } from '../ui.js';
 import { receivingColumns, wmsColumns } from '../columns.js';
@@ -16,7 +17,7 @@ export async function render(host, { name, params }) {
     reg: store.wms.filter((x) => x.registered_by === e.id && !x.is_voided).length,
     user: store.profiles.find((p) => p.employee_id === e.id)?.email || '',
   }));
-  host.innerHTML = `${pageHeader('Employees', 'Employees appear in the dropdown lists for notification, receiving, WMS registration and delivery creation.', '<button class="btn btn-primary" id="add">＋ Add employee</button>')}
+  host.innerHTML = `${pageHeader('Employees', 'Employees appear in the dropdown lists for notification, receiving, WMS registration and delivery creation.', importButton('employees') + ' <button class="btn btn-primary" id="add">＋ Add employee</button>')}
     <div class="panel no-print"><div class="filters">
       ${field('active', 'Status', select('active', [['true', 'Active'], ['false', 'Inactive']], F.active, '', 'All'))}
       ${field('dep', 'Department', select('dep', deps, F.dep, '', 'All'))}
