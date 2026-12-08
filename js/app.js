@@ -155,7 +155,8 @@ function renderLogin(mode = 'signin') {
         slot.innerHTML = '<div class="notice info">Account created. Confirm your e-mail if asked, then ask an administrator to activate your account.</div>';
       } else {
         const user = await api.signIn(email, form.password.value);
-        await enter(user);
+        // enter() replaces the login form, so a loading error must be shown on its own screen
+        try { await enter(user); } catch (e2) { console.error(e2); renderFatal(e2.message); }
         return;
       }
     } catch (err) { slot.innerHTML = `<div class="form-error">${esc(err.message)}</div>`; }
