@@ -2,7 +2,7 @@
 // Copyright (c) 2026 Sayed Abdelghany. All Rights Reserved.
 // Caches ONLY the application shell (HTML/CSS/JS/fonts) so the app installs and opens fast.
 // Database requests (Supabase) are never cached: data is always read from and written to the cloud.
-const CACHE = 'idcs-shell-v1.1.0';
+const CACHE = 'idcs-shell-v1.2.0';
 const SHELL = ['./', './index.html', './css/app.css', './js/app.js', './js/api.js', './js/store.js', './js/util.js', './js/ui.js', './js/actions.js',
   './js/columns.js', './js/charts.js', './js/metrics.js', './js/export.js', './js/i18n.js', './js/i18n-ar.js', './js/importer.js',
   './vendor/supabase.js', './vendor/chart.umd.js', './manifest.webmanifest', './icons/icon.svg'];

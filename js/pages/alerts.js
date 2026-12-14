@@ -1,6 +1,6 @@
 // INCOMING DELIVERIES CONTROL SYSTEM - Copyright (c) 2026 Sayed Abdelghany. All Rights Reserved.
 // Notification Center - internal alerts calculated live from the database records.
-import { computeAlerts, ALERT_KINDS } from '../store.js';
+import { store, computeAlerts, ALERT_KINDS } from '../store.js';
 import { esc, num, label, groupBy } from '../util.js';
 import { $, pageHeader, dataTable, kpiCard } from '../ui.js';
 
@@ -9,7 +9,10 @@ export async function render(host, { params }) {
   const all = computeAlerts();
   const rows = all.filter((a) => !kind || a.kind === kind);
   const counts = groupBy(all, (a) => a.kind);
+  const pend = store.pendingUsers;
   host.innerHTML = `${pageHeader('Notification Center', 'Live alerts calculated from the current database records. Click any alert to open the delivery.')}
+    ${pend.length ? `<div class="panel callout warn"><div class="panel-head"><h2>Pending User Approvals (${pend.length})</h2><a class="btn btn-sm btn-primary" href="#/users">Review requests</a></div>
+      <ul class="plain-list">${pend.map((u) => `<li><b dir="auto">${esc(u.full_name || u.email)}</b> <span class="muted small" dir="ltr">${esc(u.email)}</span></li>`).join('')}</ul></div>` : ''}
     <div class="kpis">${Object.entries(ALERT_KINDS).map(([k, l]) => kpiCard(l, num((counts.get(k) || []).length), { href: `#/alerts/${kind === k ? '' : k}`, tone: kind === k ? 'accent' : ['overdue', 'discrepancy', 'attention'].includes(k) ? 'bad' : 'warn' })).join('')}</div>
     <div class="panel">${kind ? `<p>Showing: <b>${esc(ALERT_KINDS[kind])}</b> · <a href="#/alerts">show all</a></p>` : ''}<div id="tbl"></div></div>`;
   dataTable($('#tbl', host), {

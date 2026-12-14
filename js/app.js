@@ -14,25 +14,51 @@ document.addEventListener('click', (e) => { const b = e.target.closest('[data-la
 
 const CFG = window.APP_CONFIG || {};
 const ALL = 'all', ADMIN = 'admin';
+// line icons (24x24, stroke) - one consistent set for the whole navigation
+const ICON = {
+  dashboard: 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z',
+  deliveries: 'M3 7l9-4 9 4-9 4-9-4zM3 7v10l9 4 9-4V7M12 11v10',
+  new: 'M12 5v14M5 12h14',
+  receiving: 'M12 3v12M7 10l5 5 5-5M4 19h16',
+  wms: 'M4 5h16v11H4zM8 20h8M12 16v4M8 9h.01M12 9h.01M16 9h.01M8 12h8',
+  discrepancies: 'M12 3l9 16H3zM12 10v4M12 17h.01',
+  factories: 'M3 21V10l6 3V10l6 3V6l6-3v18zM7 17h2M12 17h2M17 17h2',
+  employees: 'M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 19v-1a3 3 0 0 0-2-2.8M17 5.2a3 3 0 0 1 0 5.6',
+  'supplier-performance': 'M3 17l6-6 4 4 8-8M15 7h6v6',
+  'employee-performance': 'M12 15a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM8.5 14L7 21l5-3 5 3-1.5-7',
+  reports: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+  alerts: 'M18 16v-5a6 6 0 0 0-12 0v5l-2 2h16zM10 21h4',
+  activity: 'M3 12h4l3-8 4 16 3-8h4',
+  users: 'M15 19v-1a4 4 0 0 0-8 0v1M11 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 8v6M16 11h6',
+  backup: 'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3zM4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+  settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
+  about: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01',
+};
+export const icon = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[k] || ICON.about}"/></svg>`;
+// [route, label, access] ; a string is a section heading
 const NAV = [
-  ['dashboard', 'Dashboard', '▦', ALL],
-  ['deliveries', 'All Deliveries', '☰', ALL],
-  ['new', 'Add New Delivery', '＋', ADMIN],
-  ['receiving', 'Physical Receiving', '⇩', ALL],
-  ['wms', 'WMS Registration', '⌨', ALL],
-  '-',
-  ['factories', 'Factories & Branches', '⌂', ADMIN],
-  ['employees', 'Employees', '☺', ADMIN],
-  ['discrepancies', 'Discrepancies', '⚠', ALL],
-  ['supplier-performance', 'Supplier Performance', '↗', ADMIN],
-  ['employee-performance', 'Employee Performance', '✓', ADMIN],
-  ['reports', 'Reports & Analytics', '▤', ADMIN],
-  ['alerts', 'Notification Center', '◔', ALL],
-  ['activity', 'Activity Log', '⟲', ALL],
-  '-',
-  ['backup', 'Backup & Restore', '⛁', ADMIN],
-  ['settings', 'Settings', '⚙', ALL],
-  ['about', 'About the System', 'ⓘ', ALL],
+  'Overview',
+  ['dashboard', 'Dashboard', ALL],
+  ['alerts', 'Notification Center', ALL],
+  'Operations',
+  ['deliveries', 'All Deliveries', ALL],
+  ['new', 'Add New Delivery', ADMIN],
+  ['receiving', 'Physical Receiving', ALL],
+  ['wms', 'WMS Registration', ALL],
+  ['discrepancies', 'Discrepancies', ALL],
+  'Master data',
+  ['factories', 'Factories & Branches', ADMIN],
+  ['employees', 'Employees', ADMIN],
+  'Analytics',
+  ['reports', 'Reports & Analytics', ADMIN],
+  ['supplier-performance', 'Supplier Performance', ADMIN],
+  ['employee-performance', 'Employee Performance', ADMIN],
+  ['activity', 'Activity Log', ALL],
+  'Administration',
+  ['users', 'User Management', ADMIN],
+  ['backup', 'Backup & Restore', ADMIN],
+  ['settings', 'Settings', ALL],
+  ['about', 'About the System', ALL],
 ];
 const PAGES = {
   dashboard: () => import('./pages/dashboard.js'),
@@ -54,9 +80,10 @@ const PAGES = {
   activity: () => import('./pages/activity.js'),
   backup: () => import('./pages/backup.js'),
   settings: () => import('./pages/settings.js'),
+  users: () => import('./pages/users.js'),
   about: () => import('./pages/about.js'),
 };
-const ADMIN_ONLY = new Set(['new', 'edit', 'factories', 'factory', 'employees', 'employee', 'supplier-performance', 'employee-performance', 'reports', 'backup']);
+const ADMIN_ONLY = new Set(['new', 'edit', 'factories', 'factory', 'employees', 'employee', 'supplier-performance', 'employee-performance', 'reports', 'backup', 'users']);
 
 let current = { name: null, params: [], cleanup: null };
 
@@ -94,6 +121,7 @@ async function enter(user) {
   renderShell();
   startLiveUpdates(setSync);
   if (!enter.bound) { store.on(onStoreChange); window.addEventListener('hashchange', () => route()); enter.bound = true; }
+  seenPending = null; notifyNewRequests();
   route();
 }
 
@@ -158,10 +186,22 @@ function renderLogin(mode = 'signin') {
       } else if (mode === 'signup') {
         if (form.name.value.trim().length < 2) throw new Error('Enter your full name.');
         if (form.password.value.length < 6) throw new Error('Password must be at least 6 characters.');
-        await api.signUp(email, form.password.value, form.name.value.trim());
-        slot.innerHTML = '<div class="notice info">Account created. Confirm your e-mail if asked, then ask an administrator to activate your account.</div>';
+        const u = await api.signUp(email, form.password.value, form.name.value.trim());
+        // Supabase answers an already-registered e-mail with a user that has no identities (no new account is created)
+        if (u && Array.isArray(u.identities) && u.identities.length === 0) throw new Error('This e-mail address is already registered. Sign in instead, or use “Forgot password?”.');
+        form.querySelectorAll('input').forEach((i) => { i.disabled = true; });
+        slot.innerHTML = `<div class="notice good"><b>Your request was sent to the administrator.</b><br>
+          ${api.mode === 'supabase' ? '1. Open the confirmation e-mail we sent you and click the link (check Spam / Junk too).<br>2. ' : ''}An administrator must approve your account. You can sign in after approval.</div>`;
+        btn.style.display = 'none'; // request sent: nothing more to submit
+        return;
       } else {
-        const user = await api.signIn(email, form.password.value);
+        let user;
+        try { user = await api.signIn(email, form.password.value); }
+        catch (e1) {
+          if (/not confirmed/i.test(e1.message)) throw new Error('Your e-mail address is not confirmed yet. Open the confirmation e-mail (check Spam / Junk) and click the link, then sign in.');
+          if (/invalid login/i.test(e1.message)) throw new Error('Wrong e-mail or password.');
+          throw e1;
+        }
         // enter() replaces the login form, so a loading error must be shown on its own screen
         try { await enter(user); } catch (e2) { console.error(e2); renderFatal(e2.message); }
         return;
@@ -173,9 +213,14 @@ function renderLogin(mode = 'signin') {
 
 function renderWaiting(profile, user) {
   const st = profile ? profile.status : 'pending';
+  const title = { disabled: 'Account disabled', rejected: 'Account request rejected' }[st] || 'Waiting for approval';
+  const msg = st === 'disabled' ? 'Your account has been disabled by an administrator.'
+    : st === 'rejected' ? `Your account request was rejected by an administrator.${profile.review_note ? ` Reason: ${esc(profile.review_note)}` : ''}`
+      : `Your account (<b>${esc(user.email)}</b>) was created and your request is waiting for an administrator. You can use the system as soon as it is approved.`;
   $('#app').innerHTML = `${envBanner()}<div class="login-form"><div class="panel login-card" style="width:min(480px,100%)">
-    <h2>${st === 'disabled' ? 'Account disabled' : 'Waiting for approval'}</h2>
-    <p>${st === 'disabled' ? 'Your account has been disabled by an administrator.' : `Your account (<b>${esc(user.email)}</b>) was created but must be activated by an administrator before you can use the system.`}</p>
+    <div style="display:flex;justify-content:flex-end;margin-bottom:8px">${langBtn()}</div>
+    <h2>${title}</h2>
+    <p>${msg}</p>
     <div style="display:flex;gap:8px"><button class="btn btn-primary" id="w-retry">Check again</button><button class="btn" id="w-out">Sign out</button></div>
     <p class="small muted" style="margin-top:16px">${esc(APP.name)} · ${esc(APP.copyright)}</p></div></div>`;
   $('#w-retry').onclick = () => enter(user).catch((e) => toast(e.message, 'error'));
@@ -196,8 +241,13 @@ function askNewPassword() {
 // ---------------------------------------------------------------- shell
 function renderShell() {
   const p = store.profile;
-  const navHtml = NAV.filter((n) => n === '-' || n[3] === ALL || store.isAdmin)
-    .map((n) => (n === '-' ? '<div class="sep"></div>' : `<a href="#/${n[0]}" data-nav="${n[0]}"><span class="ico">${n[2]}</span>${esc(n[1])}</a>`)).join('');
+  // section headings are shown only when the user can see at least one link under them
+  const visible = NAV.filter((n) => typeof n === 'string' || n[2] === ALL || store.isAdmin);
+  const navHtml = visible.map((n, i) => {
+    if (typeof n === 'string') return Array.isArray(visible[i + 1]) ? `<div class="nav-group">${esc(n)}</div>` : '';
+    const badgeEl = n[0] === 'users' ? '<span class="nav-badge" id="nav-pending" hidden></span>' : '';
+    return `<a href="#/${n[0]}" data-nav="${n[0]}">${icon(n[0])}<span class="nav-label">${esc(n[1])}</span>${badgeEl}</a>`;
+  }).join('');
   $('#app').innerHTML = `${envBanner()}<div class="shell">
     <aside class="side" id="side"><div class="brand"><b>INCOMING DELIVERIES<br>CONTROL SYSTEM</b><small>${esc(store.settings.warehouse_name || 'Warehouse')}</small></div>
       <nav class="nav" aria-label="Main navigation">${navHtml}</nav>
@@ -231,12 +281,30 @@ function setSync(status, err) {
 
 function updateBell() {
   const c = $('#bell-count'); if (!c) return;
-  const n = new Set(computeAlerts().filter((a) => a.severity >= 2).map((a) => a.delivery.id)).size;
+  const pending = store.pendingUsers.length;
+  const n = new Set(computeAlerts().filter((a) => a.severity >= 2).map((a) => a.delivery.id)).size + pending;
   c.hidden = !n; c.textContent = n > 99 ? '99+' : n;
+  const nb = $('#nav-pending');
+  if (nb) { nb.hidden = !pending; nb.textContent = pending; nb.title = `${pending} account request(s) waiting for approval`; }
+}
+
+// administrators get a visible notice the moment a new account request reaches the database (live updates)
+let seenPending = null;
+function notifyNewRequests() {
+  if (!store.isAdmin) return;
+  const ids = new Set(store.pendingUsers.map((u) => u.id));
+  if (seenPending) {
+    const fresh = store.pendingUsers.filter((u) => !seenPending.has(u.id));
+    for (const u of fresh) toast(`New account request: ${u.full_name || u.email} (${u.email}). Open User Management to approve or reject.`, 'warn', 12000);
+  } else if (ids.size) {
+    toast(`${ids.size} account request(s) waiting for your approval — see User Management.`, 'warn', 9000);
+  }
+  seenPending = ids;
 }
 
 function onStoreChange() {
   updateBell();
+  notifyNewRequests();
   setSync('ok');
   // live refresh of the current page, unless the user is busy in a dialog or typing in a form
   if ($('.modal-back')) return;

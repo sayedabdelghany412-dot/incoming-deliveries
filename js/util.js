@@ -5,7 +5,7 @@ export const APP = {
   name: 'INCOMING DELIVERIES CONTROL SYSTEM',
   owner: 'Sayed Abdelghany',
   copyright: 'Copyright © 2026 Sayed Abdelghany. All Rights Reserved.',
-  version: '1.0.0',
+  version: '1.2.0',
   year: 2026,
 };
 
@@ -28,7 +28,7 @@ export const LABELS = {
   },
   resolution_status: { open: 'Open', under_review: 'Under Review', resolved: 'Resolved', approved: 'Approved' },
   role: { admin: 'Administrator', employee: 'Warehouse Employee' },
-  user_status: { pending: 'Pending approval', active: 'Active', disabled: 'Disabled' },
+  user_status: { pending: 'Pending approval', active: 'Active', disabled: 'Disabled', rejected: 'Rejected' },
 };
 
 const TONES = {
@@ -44,7 +44,7 @@ const TONES = {
   // discrepancies
   open: 'bad', resolved: 'good', approved: 'good',
   // users
-  pending: 'warn', active: 'good', disabled: 'mute',
+  pending: 'warn', active: 'good', disabled: 'mute', rejected: 'bad',
 };
 
 export function label(group, code) {

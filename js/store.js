@@ -11,10 +11,12 @@ export const store = {
   user: null,
   loadedAt: null,
   overview: [], receiving: [], wms: [], discrepancies: [], reschedules: [], notifications: [],
-  employees: [], factories: [], profiles: [], settings: {},
+  employees: [], factories: [], profiles: [], users: [], recentActivity: [], settings: {},
   byId: new Map(), empById: new Map(), facById: new Map(), profById: new Map(),
   listeners: new Set(),
   get isAdmin() { return this.profile && this.profile.role === 'admin' && this.profile.status === 'active'; },
+  // account requests waiting for an administrator (empty for employees: they cannot see other users' requests)
+  get pendingUsers() { return this.isAdmin ? this.users.filter((u) => u.status === 'pending') : []; },
   on(fn) { this.listeners.add(fn); return () => this.listeners.delete(fn); },
   emit() { this.listeners.forEach((fn) => { try { fn(); } catch (e) { console.error(e); } }); },
 };
@@ -49,6 +51,13 @@ export async function loadAll() {
   store.profById = new Map(profiles.map((p) => [p.id, p]));
   const me = profiles.find((p) => store.user && p.id === store.user.id);
   if (me) store.profile = me;
+  // administrators: full user list incl. e-mail confirmation (needs sql/04_user_approval.sql; falls back to profiles)
+  store.users = profiles.map((p) => ({ ...p, email_confirmed: null, last_sign_in_at: null }));
+  if (store.isAdmin) {
+    try { store.users = await a.rpc('admin_user_list'); } catch (e) { console.warn('admin_user_list unavailable:', e.message); }
+  }
+  // newest activity for the dashboard (admins: everyone's, employees: their own - enforced by the database)
+  try { store.recentActivity = await a.select('activity_log', { order: 'occurred_at', ascending: false, limit: 8 }); } catch { store.recentActivity = []; }
   store.loadedAt = new Date();
   store.emit();
 }

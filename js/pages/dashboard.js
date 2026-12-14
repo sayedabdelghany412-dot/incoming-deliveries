@@ -1,6 +1,9 @@
 // INCOMING DELIVERIES CONTROL SYSTEM - Copyright (c) 2026 Sayed Abdelghany. All Rights Reserved.
 import { store, computeAlerts, ALERT_KINDS, facName } from '../store.js';
-import { APP, LABELS, esc, num, pct, label, badge, todayISO, monthStart, monthEnd, addDays, inRange, sum, groupBy, fmtDate, fmtTime, monthLabel, daysBetween } from '../util.js';
+import { APP, LABELS, esc, num, pct, label, badge, todayISO, monthStart, monthEnd, addDays, inRange, sum, groupBy, fmtDate, fmtTime, fmtDateTime, monthLabel, daysBetween } from '../util.js';
+
+// colour of the dot in "Recent Activities"
+const actTone = (a) => (/void|cancel|reject|disabled/.test(a) ? 'bad' : /signup|pending|resched|discrep/.test(a) ? 'warn' : /approv|receiv|wms|complete|created/.test(a) ? 'good' : 'info');
 import { $, $$, field, select, input, kpiCard, pageHeader, dataTable, exportButtons, bindExport } from '../ui.js';
 import { barChart, lineChart, doughnutChart, destroyCharts, chartImage, SERIES, STATUS } from '../charts.js';
 import { empName } from '../store.js';
@@ -52,30 +55,104 @@ export async function render(host) {
   const kpis = kpiSet(rows);
   const facOpts = store.factories.map((f) => [f.id, f.name]);
 
-  host.innerHTML = `${pageHeader('Dashboard', `${store.settings.warehouse_name || ''} · Real-time operational overview · Developed & Owned By ${APP.owner}`, exportButtons())}
-    <div class="panel no-print"><div class="filters">
+  // ---- headline figures (all computed from the live database rows above - nothing is estimated)
+  const today = store.overview.filter((d) => !d.is_cancelled && d.current_expected_date === t);
+  const completed = act.filter((d) => d.overall_status === 'completed').length;
+  const open = act.length - completed;
+  const delayed = act.filter((d) => d.is_overdue).length;
+  const txScope = (x, k) => { const d = store.byId.get(x.delivery_id); return !x.is_voided && inRange(x[k], F.from, F.to) && d && !d.is_cancelled && (!F.type || d.delivery_type === F.type) && (!F.factory || d.factory_id === F.factory); };
+  const txCount = store.receiving.filter((x) => txScope(x, 'arrival_date')).length + store.wms.filter((x) => txScope(x, 'registration_date')).length;
+  const expC = sum(act, 'expected_cartons'), rcvC = sum(act, 'received_cartons'), regC = sum(act, 'registered_cartons'), penC = sum(act, 'pending_wms_cartons');
+  const pctOf = (a, b) => (b ? Math.round((a * 1000) / b) / 10 : 0);
+  const big = (lab, val, { tone = '', sub = '', href = '' } = {}) => `<${href ? 'a' : 'div'} class="stat stat-${tone || 'plain'}" ${href ? `href="${href}"` : ''}>
+      <span class="stat-label">${esc(lab)}</span><span class="stat-value">${esc(val)}</span>${sub ? `<span class="stat-sub">${esc(sub)}</span>` : ''}</${href ? 'a' : 'div'}>`;
+  const bar = (lab, a, b, tone) => `<div class="meter"><div class="meter-top"><span>${esc(lab)}</span><b>${num(a)} / ${num(b)} · ${pctOf(a, b)}%</b></div>
+      <div class="meter-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pctOf(a, b)}"><i class="meter-${tone}" style="width:${Math.min(100, pctOf(a, b))}%"></i></div></div>`;
+  const pendingUsers = store.pendingUsers;
+  const sec = (id, title, sub, body, extra = '') => `<section class="dash-sec" id="${id}" aria-labelledby="${id}-h"><div class="sec-head"><div><h2 class="sec-title" id="${id}-h">${esc(title)}</h2>${sub ? `<p class="muted small">${esc(sub)}</p>` : ''}</div>${extra}</div>${body}</section>`;
+
+  const ltr = (s) => `⁦${s}⁩`; // keeps "14-Dec-2026" readable inside Arabic text
+  host.innerHTML = `${pageHeader('Dashboard', `${store.settings.warehouse_name || ''} · ${ltr(fmtDate(t))}`, exportButtons())}
+    <div class="panel filter-bar no-print"><div class="filters">
+      <div class="seg" role="group" aria-label="Period">
+        <button class="btn btn-sm" data-preset="today">Today</button><button class="btn btn-sm" data-preset="week">7 days</button>
+        <button class="btn btn-sm" data-preset="month">This month</button><button class="btn btn-sm" data-preset="year">This year</button></div>
       ${field('from', 'From (current expected date)', input('from', F.from, 'type="date"'))}
       ${field('to', 'To', input('to', F.to, 'type="date"'))}
       ${field('type', 'Delivery type', select('type', Object.entries(LABELS.delivery_type), F.type, '', 'All types'))}
       ${field('factory', 'Factory / Branch', select('factory', facOpts, F.factory, '', 'All factories / branches'))}
-      <div class="field"><span>&nbsp;</span><div style="display:flex;gap:6px">
-        <button class="btn btn-sm" data-preset="today">Today</button><button class="btn btn-sm" data-preset="week">7 days</button>
-        <button class="btn btn-sm" data-preset="month">This month</button><button class="btn btn-sm" data-preset="year">This year</button></div></div>
     </div></div>
-    <div class="kpis">${kpis.map(([l, v, tone, href]) => kpiCard(l, num(v), { tone, href })).join('')}</div>
-    <div class="grid g2">
-      <div class="panel"><div class="panel-head"><h2>Today's Receiving Schedule · ${fmtDate(t)}</h2></div><div id="today-tbl"></div></div>
-      <div class="panel"><div class="panel-head"><h2>Action Required</h2><a href="#/alerts" class="small">Open Notification Center →</a></div><div id="actions"></div></div>
-    </div>
-    <div class="grid g2">
-      <div class="panel"><h2>Deliveries by Type</h2><div class="chart-box"><canvas id="c-type" role="img" aria-label="Deliveries by type"></canvas></div></div>
-      <div class="panel"><h2>Deliveries by Status</h2><div class="chart-box"><canvas id="c-status" role="img" aria-label="Deliveries by overall status"></canvas></div></div>
-      <div class="panel"><h2>Expected vs. Actual Deliveries</h2><div class="chart-box"><canvas id="c-exp-act" role="img" aria-label="Expected vs actual deliveries"></canvas></div></div>
-      <div class="panel"><h2>Expected vs. Physically Received Cartons</h2><div class="chart-box"><canvas id="c-cartons" role="img" aria-label="Expected vs received cartons"></canvas></div></div>
-      <div class="panel"><h2>Physical Receiving vs. WMS Registration (cartons)</h2><div class="chart-box"><canvas id="c-phys-wms" role="img" aria-label="Physical receiving vs WMS registration"></canvas></div></div>
-      <div class="panel"><h2>Monthly Receiving Performance (last 12 months)</h2><div class="chart-box"><canvas id="c-monthly" role="img" aria-label="Monthly receiving performance"></canvas></div></div>
-      <div class="panel"><h2>Supplier On-Time Performance (% on original date)</h2><div class="chart-box"><canvas id="c-supplier" role="img" aria-label="Supplier on-time performance"></canvas></div></div>
-      <div class="panel"><h2>Employee Receiving Performance (cartons)</h2><div class="chart-box"><canvas id="c-emp" role="img" aria-label="Employee receiving performance"></canvas></div></div>
+
+    <nav class="quick no-print" aria-label="Quick entry">
+      ${store.isAdmin ? '<a class="quick-btn q-accent" href="#/new"><b>＋</b><span>Add New Delivery</span></a>' : ''}
+      <a class="quick-btn q-good" href="#/receiving"><b>⇩</b><span>Record Physical Receiving</span></a>
+      <a class="quick-btn q-info" href="#/wms"><b>⌨</b><span>Register in WMS</span></a>
+      <a class="quick-btn q-bad" href="#/discrepancies"><b>⚠</b><span>Record Discrepancy</span></a>
+      <a class="quick-btn" href="#/deliveries"><b>☰</b><span>All Deliveries</span></a>
+    </nav>
+
+    ${sec('overview', 'Overview', ltr(`${fmtDate(F.from)} – ${fmtDate(F.to)}`), `
+      <div class="stats stats-cartons">
+        ${big('Total Expected Cartons', num(expC), { tone: 'accent', href: '#/deliveries' })}
+        ${big('Physically Received Cartons', num(rcvC), { tone: 'good', sub: `${pctOf(rcvC, expC)}% of expected`, href: '#/receiving' })}
+        ${big('WMS Registered Cartons', num(regC), { tone: 'info', sub: `${pctOf(regC, rcvC)}% of received`, href: '#/wms' })}
+        ${big('Pending WMS Registration Cartons', num(penC), { tone: penC ? 'warn' : 'plain', sub: 'Received, not yet in WMS', href: '#/wms' })}
+      </div>
+      <div class="stats">
+        ${big('Total Planned Deliveries', num(act.length), { tone: 'accent', sub: `${num(today.length)} expected today`, href: '#/deliveries' })}
+        ${big('Completed Operations', num(completed), { tone: 'good', sub: `${pctOf(completed, act.length)}% of planned` })}
+        ${big('Pending Operations', num(open), { tone: open ? 'warn' : 'plain', sub: 'Not completed yet' })}
+        ${big('Delayed Deliveries', num(delayed), { tone: delayed ? 'bad' : 'plain', sub: 'Past the expected date', href: '#/deliveries/overdue' })}
+        ${big('Total Transactions', num(txCount), { tone: 'info', sub: 'Receiving + WMS in this period' })}
+        ${store.isAdmin ? big('Pending Approvals', num(pendingUsers.length), { tone: pendingUsers.length ? 'warn' : 'plain', sub: 'Account requests', href: '#/users' })
+          : big('Pending WMS Registration Cartons', num(penC), { tone: penC ? 'warn' : 'plain', href: '#/wms' })}
+      </div>
+      <div class="panel meters">
+        ${bar('Physically Received Cartons', rcvC, expC, 'good')}
+        ${bar('WMS Registered Cartons', regC, rcvC, 'info')}
+        <div class="meter-facts small">
+          <span><b>${num(act.filter((d) => d.physical_status === 'partially_received').length)}</b> Partially Received</span>
+          <span><b>${num(act.filter((d) => d.notification_status === 'not_notified').length)}</b> Not Notified</span>
+          <span><b>${num(penC)}</b> Pending WMS Registration Cartons</span>
+          <span><b>${num(act.filter((d) => d.wms_status === 'partially_registered').length)}</b> Partially Registered in WMS</span>
+        </div>
+      </div>
+      <details class="panel all-kpis" open><summary><b>All indicators</b> <span class="muted small">(${kpis.length})</span></summary>
+        <div class="kpis" style="margin:12px 0 0">${kpis.map(([l, v, tone, href]) => kpiCard(l, num(v), { tone, href })).join('')}</div></details>`)}
+
+    ${sec('pending-actions', 'Pending Actions', 'What needs attention now', `
+      ${store.isAdmin && pendingUsers.length ? `<div class="panel callout warn"><div class="panel-head"><h2>Pending User Approvals (${pendingUsers.length})</h2><a class="btn btn-sm btn-primary" href="#/users">Review requests</a></div>
+        <ul class="plain-list">${pendingUsers.slice(0, 5).map((u) => `<li><b dir="auto">${esc(u.full_name || u.email)}</b> <span class="muted small" dir="ltr">${esc(u.email)}</span> <span class="small muted">· ${esc(fmtDateTime(u.created_at))}</span></li>`).join('')}</ul></div>` : ''}
+      <div class="grid g2">
+        <div class="panel"><div class="panel-head"><h2>Action Required</h2><a href="#/alerts" class="small">Open Notification Center →</a></div><div id="actions"></div></div>
+        <div class="panel"><div class="panel-head"><h2>Today's Receiving Schedule · ${fmtDate(t)}</h2></div><div id="today-tbl"></div></div>
+      </div>`)}
+
+    ${sec('analytics', 'Performance & Analytics', 'Charts use the same filters as above', `
+      <div class="grid g2">
+        <div class="panel"><h2>Expected vs. Actual Deliveries</h2><div class="chart-box"><canvas id="c-exp-act" role="img" aria-label="Expected vs actual deliveries"></canvas></div></div>
+        <div class="panel"><h2>Physical Receiving vs. WMS Registration (cartons)</h2><div class="chart-box"><canvas id="c-phys-wms" role="img" aria-label="Physical receiving vs WMS registration"></canvas></div></div>
+        <div class="panel"><h2>Deliveries by Status</h2><div class="chart-box"><canvas id="c-status" role="img" aria-label="Deliveries by overall status"></canvas></div></div>
+        <div class="panel"><h2>Deliveries by Type</h2><div class="chart-box"><canvas id="c-type" role="img" aria-label="Deliveries by type"></canvas></div></div>
+        <div class="panel"><h2>Expected vs. Physically Received Cartons</h2><div class="chart-box"><canvas id="c-cartons" role="img" aria-label="Expected vs received cartons"></canvas></div></div>
+        <div class="panel"><h2>Monthly Receiving Performance (last 12 months)</h2><div class="chart-box"><canvas id="c-monthly" role="img" aria-label="Monthly receiving performance"></canvas></div></div>
+        <div class="panel"><h2>Supplier On-Time Performance (% on original date)</h2><div class="chart-box"><canvas id="c-supplier" role="img" aria-label="Supplier on-time performance"></canvas></div></div>
+        <div class="panel"><h2>Employee Receiving Performance (cartons)</h2><div class="chart-box"><canvas id="c-emp" role="img" aria-label="Employee receiving performance"></canvas></div></div>
+      </div>`)}
+
+    <div class="grid ${store.isAdmin ? 'g2' : ''}">
+      ${sec('recent', 'Recent Activities', store.isAdmin ? 'Latest changes by all users' : 'Your latest actions', `<div class="panel">${store.recentActivity.length
+        ? `<ul class="activity">${store.recentActivity.map((r) => `<li><span class="act-dot act-${actTone(r.action)}"></span><div><div class="small muted">${esc(fmtDateTime(r.occurred_at))} · <span dir="auto">${esc(r.user_name || 'System')}</span></div>
+          <div dir="auto">${esc(r.details || r.action.replace(/_/g, ' '))}${r.delivery_id ? ` <a href="#/delivery/${r.delivery_id}" class="small">${esc(r.delivery_no || '')}</a>` : ''}</div></div></li>`).join('')}</ul>
+          <p class="small" style="margin:8px 0 0"><a href="#/activity">Open Activity Log →</a></p>`
+        : '<p class="muted">No activity recorded yet.</p>'}</div>`)}
+      ${store.isAdmin ? sec('user-mgmt', 'User Management', 'Accounts that can sign in to the system', `<div class="panel">
+        <div class="stats stats-sm">
+          ${big('Total Users', num(store.users.length), { tone: 'accent', href: '#/users' })}
+          ${big('Active Users', num(store.users.filter((u) => u.status === 'active').length), { tone: 'good', href: '#/users' })}
+          ${big('Pending Approvals', num(pendingUsers.length), { tone: pendingUsers.length ? 'warn' : 'plain', href: '#/users' })}
+          ${big('Rejected / Disabled', num(store.users.filter((u) => u.status === 'rejected' || u.status === 'disabled').length), { tone: 'plain', href: '#/users' })}
+        </div><a class="btn btn-sm" href="#/users">Open User Management →</a></div>`) : ''}
     </div>`;
 
   // filters
@@ -114,8 +191,10 @@ export async function render(host) {
   const typeKeys = Object.keys(LABELS.delivery_type);
   doughnutChart($('#c-type', host), typeKeys.map((k) => LABELS.delivery_type[k]), typeKeys.map((k) => act.filter((d) => d.delivery_type === k).length));
   const stKeys = Object.keys(LABELS.overall_status);
-  const stTone = { completed: STATUS.good, delayed: STATUS.critical, under_review: STATUS.serious, cancelled: STATUS.neutral, due_today: SERIES[0], planned: '#94a3b8' };
-  barChart($('#c-status', host), stKeys.map((k) => LABELS.overall_status[k]), [{ label: 'Deliveries', data: stKeys.map((k) => rows.filter((d) => d.overall_status === k).length) }], { horizontal: true });
+  // each status keeps its own colour (same meaning as the status badges): done = green, waiting = amber, problem = red/orange, inactive = grey
+  const stTone = { completed: STATUS.good, delayed: STATUS.critical, under_review: STATUS.serious, cancelled: STATUS.neutral, due_today: SERIES[0], planned: '#cbd5e1',
+    arrived_pending: STATUS.warning, partially_received: STATUS.warning, received_wms_pending: STATUS.warning, partially_registered: STATUS.warning };
+  barChart($('#c-status', host), stKeys.map((k) => LABELS.overall_status[k]), [{ label: 'Deliveries', data: stKeys.map((k) => rows.filter((d) => d.overall_status === k).length), color: stKeys.map((k) => stTone[k] || STATUS.neutral) }], { horizontal: true });
   const p = periods(F.from, F.to);
   const keys = periodKeys(F.from, F.to, p);
   const byExp = groupBy(act, (d) => p.key(d.current_expected_date));

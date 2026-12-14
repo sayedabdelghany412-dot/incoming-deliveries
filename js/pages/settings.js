@@ -22,9 +22,9 @@ export async function render(host) {
         <div class="wide" style="display:flex;gap:8px"><button class="btn btn-primary">Save settings</button><button type="button" class="btn" id="tz-dev">Use this device's time zone</button></div>
       </form><p class="small muted">System ownership information (name, owner, copyright) is locked and cannot be edited.</p></div>` : ''}
     </div>
-    ${store.isAdmin ? `<div class="panel"><div class="panel-head"><h2>User management</h2></div>
-      <p class="small muted">New users sign up from the login page (“Request an account”) and appear here as <b>Pending approval</b>. Activate them and choose their role. Link each user to their employee record so forms pre-select them.</p>
-      <div id="users"></div></div>` : ''}`;
+    ${store.isAdmin ? `<div class="panel"><div class="panel-head"><h2>User management</h2>
+      <a class="btn btn-sm btn-primary" href="#/users">Open User Management →</a></div>
+      <p class="small muted">Account requests, approvals and user roles are managed on the User Management page.${store.pendingUsers.length ? ` <b>${store.pendingUsers.length}</b> request(s) waiting.` : ''}</p></div>` : ''}`;
 
   $('#me', host).onsubmit = async (e) => {
     e.preventDefault();
@@ -53,35 +53,4 @@ export async function render(host) {
       await loadAll();
     } catch (err) { toast(err.message, 'error'); }
   };
-
-  const empOpts = store.employees.map((e) => [e.id, e.name]);
-  dataTable($('#users', host), {
-    columns: [
-      { key: 'full_name', label: 'Name' }, { key: 'email', label: 'E-mail' },
-      { key: 'role', label: 'Role', value: (r) => label('role', r.role) },
-      { key: 'status', label: 'Status', render: (r) => badge('user_status', r.status), exportValue: (r) => label('user_status', r.status) },
-      { key: 'employee_id', label: 'Linked Employee', value: (r) => store.empById.get(r.employee_id)?.name || '' },
-      { key: 'created_at', label: 'Signed Up', type: 'datetime' },
-      { key: '_e', label: '', nosort: true, noExport: true, render: (r) => `<button class="btn btn-sm ${r.status === 'pending' ? 'btn-primary' : ''}" data-u="${r.id}">${r.status === 'pending' ? 'Approve…' : 'Edit'}</button>` },
-    ],
-    rows: store.profiles, sort: { key: 'created_at', dir: 'desc' },
-    report: () => ({ title: 'User Accounts', fileName: 'users' }),
-  });
-  $('#users', host).addEventListener('click', (e) => {
-    const b = e.target.closest('[data-u]'); if (!b) return;
-    const u = store.profById.get(b.dataset.u);
-    modal({
-      title: `User · ${u.email}`,
-      body: `<div class="form-grid">${field('full_name', 'Full name', input('full_name', u.full_name))}
-        ${field('role', 'Role', select('role', [['employee', 'Warehouse Employee'], ['admin', 'Administrator']], u.role, '', null))}
-        ${field('status', 'Status', select('status', [['active', 'Active'], ['pending', 'Pending approval'], ['disabled', 'Disabled']], u.status === 'pending' ? 'active' : u.status, '', null))}
-        ${field('employee_id', 'Linked employee', select('employee_id', empOpts, u.employee_id, '', '— None —'))}</div>
-        <p class="small muted">Administrators have full access including backup/restore and user management. Warehouse employees can view deliveries, update notifications, record receiving and WMS registration, and see their own activity.</p>`,
-      actions: [{ label: 'Cancel' }, { label: 'Save', kind: 'btn-primary', onClick: async (body) => {
-        const f = formData(body);
-        await api.rpc('set_user_profile', { p_user_id: u.id, p_role: f.role, p_status: f.status, p_employee_id: f.employee_id || null, p_full_name: f.full_name || null });
-        toast('User updated.'); await loadAll(); render(host);
-      } }],
-    });
-  });
 }
